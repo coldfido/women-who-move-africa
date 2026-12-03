@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wwma
+      POSTGRES_PASSWORD: wwma
+      POSTGRES_DB: wwma
+    ports:
+      - "5432:5432"
+    volumes:
+      - wwma_pg:/var/lib/postgresql/data
+
+volumes:
+  wwma_pg:

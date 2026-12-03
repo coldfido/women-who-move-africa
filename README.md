@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Women Who Move Africa (WWMA)
 
-## Getting Started
+Standalone nominations + People's Choice voting site for the awards weekend **13–14 March 2027**. EmpowerDale appears only as founding partner (footer + About).
 
-First, run the development server:
+## Stack
+
+- Next.js App Router (TypeScript)
+- Postgres + Prisma
+- Resend (email)
+- Cloudflare Turnstile (captcha)
+- Vercel Blob (photo uploads)
+- next-intl (English + French stub)
+
+## Quick start
 
 ```bash
+cp .env.example .env
+docker compose up -d
+npm install
+npx prisma migrate dev --name init
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Set `SEED_ADMIN_EMAIL` before seeding to allowlist an admin for `/admin` magic-link sign-in.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Phases
 
-## Learn More
+A single `Settings` row drives the site phase: `coming_soon` → `nominations_open` → `verification` → `profiles_published` → `voting_open` → `results`. Nominations and votes are enforced on the server, not only in the UI.
 
-To learn more about Next.js, take a look at the following resources:
+`show_vote_counts`: `hidden` (default) | `tiers` | `live`. Public APIs never expose raw counts unless `live`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Script | Purpose |
+|--------|---------|
+| `npm run dev` | Local app |
+| `npm run db:migrate` | Apply migrations |
+| `npm run db:seed` | Categories, African countries, settings |
+| `npm run test:m1` … `test:m5` | Milestone-scoped tests — see [docs/TESTING.md](docs/TESTING.md) |
 
-## Deploy on Vercel
+## Scope now vs later
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Now:** nominations, admin review/consent, public nominee profiles, People's Choice voting.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Later:** judging UI, sponsors, conference registration — keep modules isolated so those can land without rewriting the core.
