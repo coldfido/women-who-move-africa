@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { VoidVoteButton } from "@/components/admin/VoidVoteButton";
-import { canVoidVotes, readAdminSession } from "@/lib/admin-auth";
+import { AdminBar } from "@/components/admin/AdminBar";
+import { type AdminSession, canVoidVotes, readAdminSession } from "@/lib/admin-auth";
+import { redirect } from "@/i18n/navigation";
 import { prisma } from "@/lib/db";
 
 export default async function AdminVotesPage({
@@ -11,17 +13,14 @@ export default async function AdminVotesPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const session = await readAdminSession();
+  const sessionMaybe = await readAdminSession();
   const t = await getTranslations("admin");
 
-  if (!session) {
-    return (
-      <article className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="mt-0 text-3xl">{t("title")}</h1>
-        <p>{t("signIn")}</p>
-      </article>
-    );
+  if (!sessionMaybe) {
+    redirect({ href: "/admin", locale });
+    return null;
   }
+  const session: AdminSession = sessionMaybe;
 
   const canVoid = canVoidVotes(session);
 
@@ -67,10 +66,8 @@ export default async function AdminVotesPage({
 
   return (
     <article className="mx-auto max-w-5xl px-4 py-12">
+      <AdminBar email={session.email} role={session.role} />
       <h1 className="mt-0 mb-8 text-3xl">{t("votes")}</h1>
-      <p className="text-sm text-earth/70">
-        Signed in as {session.email} ({session.role})
-      </p>
 
       <section className="mt-10">
         <h2 className="text-2xl">Totals per nominee</h2>

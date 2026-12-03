@@ -8,8 +8,17 @@ import {
   type NominationPayload,
 } from "@/lib/nomination-schema";
 import { TurnstileWidget } from "@/components/turnstile/TurnstileWidget";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 const TOTAL_STEPS = 4;
+const fieldControlClass = "min-h-12 w-full text-base";
 
 export type CountryOption = { id: string; name: string };
 export type CategoryOption = {
@@ -17,6 +26,7 @@ export type CategoryOption = {
   slug: string;
   nameEn: string;
   nameFr: string | null;
+  awardGroup: "main" | "special";
 };
 
 type FormDraft = {
@@ -33,6 +43,7 @@ type FormDraft = {
   whatSheDoes: string;
   categoryIds: string[];
   whoBenefits: string;
+  beneficiariesApprox: string;
   yearsActive: string;
   jobsOrIncomeCreated: string;
   whyHer: string;
@@ -65,6 +76,7 @@ const emptyDraft = (): FormDraft => ({
   whatSheDoes: "",
   categoryIds: [],
   whoBenefits: "",
+  beneficiariesApprox: "",
   yearsActive: "",
   jobsOrIncomeCreated: "",
   whyHer: "",
@@ -108,6 +120,15 @@ type NominationFormProps = {
   categories: CategoryOption[];
   locale: string;
 };
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p className="text-sm text-destructive" role="alert">
+      {message}
+    </p>
+  );
+}
 
 export function NominationForm({ countries, categories, locale }: NominationFormProps) {
   const t = useTranslations("nominate");
@@ -262,6 +283,7 @@ export function NominationForm({ countries, categories, locale }: NominationForm
     whatSheDoes: draft.whatSheDoes.trim(),
     categoryIds: draft.categoryIds,
     whoBenefits: draft.whoBenefits.trim() || null,
+    beneficiariesApprox: draft.beneficiariesApprox.trim() || null,
     yearsActive: draft.yearsActive.trim() || null,
     jobsOrIncomeCreated: draft.jobsOrIncomeCreated.trim() || null,
     whyHer: draft.whyHer.trim(),
@@ -319,7 +341,7 @@ export function NominationForm({ countries, categories, locale }: NominationForm
 
   if (!hydrated) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-10 text-earth/70" aria-busy="true">
+      <div className="mx-auto max-w-xl px-4 py-10 text-muted-foreground" aria-busy="true">
         …
       </div>
     );
@@ -327,10 +349,14 @@ export function NominationForm({ countries, categories, locale }: NominationForm
 
   if (done) {
     return (
-      <article className="mx-auto max-w-xl px-4 py-10">
-        <h1 className="font-display text-3xl text-earth">{t("thanksTitle")}</h1>
-        <p className="mt-4 text-earth/90">{t("thanksBody", { name: draft.fullName.trim() })}</p>
-      </article>
+      <Card className="mx-auto max-w-xl border-sand bg-card">
+        <CardHeader>
+          <CardTitle className="font-display text-3xl">{t("thanksTitle")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>{t("thanksBody", { name: draft.fullName.trim() })}</p>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -339,21 +365,12 @@ export function NominationForm({ countries, categories, locale }: NominationForm
     return t(key);
   };
 
-  const err = (name: string) =>
-    fieldErrors[name] ? (
-      <p className="m-0 text-sm text-terracotta" role="alert">
-        {fieldErrors[name]}
-      </p>
-    ) : null;
-
   return (
     <form className="mx-auto max-w-xl px-4 py-8 pb-16" onSubmit={onSubmit} noValidate>
       <p className="m-0 text-sm font-semibold text-forest" aria-live="polite">
         {t("progress", { current: draft.step, total: TOTAL_STEPS })}
       </p>
-      <div className="progress-track mt-2" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="progress-fill" style={{ width: `${progressPct}%` }} />
-      </div>
+      <Progress value={progressPct} className="mt-2 h-2" />
       <h2 className="font-display mt-6 text-2xl text-earth">{stepTitle(draft.step)}</h2>
       {draftNotice ? (
         <p className="mt-2 text-sm text-forest/80" aria-live="polite">
@@ -362,24 +379,27 @@ export function NominationForm({ countries, categories, locale }: NominationForm
       ) : null}
 
       {draft.step === 1 ? (
-        <div className="mt-6">
-          <div className="field">
-            <label htmlFor="fullName">{t("fields.fullName")} *</label>
-            <input
+        <div className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="fullName">{t("fields.fullName")} *</Label>
+            <Input
               id="fullName"
-              name="fullName"
+              className={fieldControlClass}
               autoComplete="name"
               required
               value={draft.fullName}
               onChange={(e) => set("fullName", e.target.value)}
             />
-            {err("fullName")}
+            <FieldError message={fieldErrors.fullName} />
           </div>
-          <div className="field">
-            <label htmlFor="countryId">{t("fields.country")} *</label>
+          <div className="space-y-2">
+            <Label htmlFor="countryId">{t("fields.country")} *</Label>
             <select
               id="countryId"
-              name="countryId"
+              className={cn(
+                "border-input bg-transparent flex w-full rounded-lg border px-2.5 py-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                fieldControlClass,
+              )}
               required
               value={draft.countryId}
               onChange={(e) => set("countryId", e.target.value)}
@@ -391,66 +411,66 @@ export function NominationForm({ countries, categories, locale }: NominationForm
                 </option>
               ))}
             </select>
-            {err("countryId")}
+            <FieldError message={fieldErrors.countryId} />
           </div>
-          <div className="field">
-            <label htmlFor="region">{t("fields.region")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="region">{t("fields.region")}</Label>
+            <Input
               id="region"
-              name="region"
+              className={fieldControlClass}
               value={draft.region}
               onChange={(e) => set("region", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="town">{t("fields.town")} *</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="town">{t("fields.town")} *</Label>
+            <Input
               id="town"
-              name="town"
+              className={fieldControlClass}
               required
               value={draft.town}
               onChange={(e) => set("town", e.target.value)}
             />
-            {err("town")}
+            <FieldError message={fieldErrors.town} />
           </div>
-          <div className="field">
-            <label htmlFor="phone">{t("fields.phone")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="phone">{t("fields.phone")}</Label>
+            <Input
               id="phone"
-              name="phone"
               type="tel"
+              className={fieldControlClass}
               autoComplete="tel"
               value={draft.phone}
               onChange={(e) => set("phone", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="email">{t("fields.email")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="email">{t("fields.email")}</Label>
+            <Input
               id="email"
-              name="email"
               type="email"
+              className={fieldControlClass}
               autoComplete="email"
               value={draft.email}
               onChange={(e) => set("email", e.target.value)}
             />
-            {err("email")}
+            <FieldError message={fieldErrors.email} />
           </div>
-          <div className="field">
-            <label htmlFor="languages">{t("fields.languages")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="languages">{t("fields.languages")}</Label>
+            <Input
               id="languages"
-              name="languages"
+              className={fieldControlClass}
               value={draft.languages}
               onChange={(e) => set("languages", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="photo">{t("fields.photo")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="photo">{t("fields.photo")}</Label>
+            <Input
               id="photo"
-              name="photo"
               type="file"
+              className={fieldControlClass}
               accept="image/jpeg,image/png,image/webp,image/gif"
               disabled={photoUploading}
               onChange={(e) => {
@@ -458,14 +478,11 @@ export function NominationForm({ countries, categories, locale }: NominationForm
                 void onPhotoChange(f);
               }}
             />
-            {photoUploading ? (
-              <p className="m-0 text-sm text-forest">…</p>
-            ) : null}
             {draft.photoUrl ? (
-              <p className="m-0 text-sm text-forest break-all">{draft.photoUrl}</p>
+              <p className="text-sm text-forest break-all">{draft.photoUrl}</p>
             ) : null}
             {photoSkipNotice ? (
-              <p className="m-0 text-sm text-earth/80">
+              <p className="text-sm text-muted-foreground">
                 {t("fields.photo")} — upload unavailable; continue without.
               </p>
             ) : null}
@@ -474,68 +491,89 @@ export function NominationForm({ countries, categories, locale }: NominationForm
       ) : null}
 
       {draft.step === 2 ? (
-        <div className="mt-6">
-          <div className="field">
-            <label htmlFor="organization">{t("fields.organization")}</label>
-            <input
+        <div className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="organization">{t("fields.organization")}</Label>
+            <Input
               id="organization"
-              name="organization"
+              className={fieldControlClass}
               value={draft.organization}
               onChange={(e) => set("organization", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="whatSheDoes">{t("fields.whatSheDoes")} *</label>
-            <textarea
+          <div className="space-y-2">
+            <Label htmlFor="whatSheDoes">{t("fields.whatSheDoes")} *</Label>
+            <Textarea
               id="whatSheDoes"
-              name="whatSheDoes"
+              className="min-h-28 text-base"
               required
-              rows={5}
               value={draft.whatSheDoes}
               onChange={(e) => set("whatSheDoes", e.target.value)}
             />
-            {err("whatSheDoes")}
+            <FieldError message={fieldErrors.whatSheDoes} />
           </div>
-          <fieldset className="field border-0 p-0 m-0 mb-4">
-            <legend className="font-semibold text-[0.95rem] mb-2">{t("fields.categories")}</legend>
-            <div className="flex flex-col gap-2">
-              {categories.map((cat) => (
-                <label key={cat.id} className="flex items-start gap-2 font-normal cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="mt-1.5 min-h-0 h-5 w-5 shrink-0"
-                    checked={draft.categoryIds.includes(cat.id)}
-                    onChange={() => toggleCategory(cat.id)}
-                  />
-                  <span>{categoryLabel(cat)}</span>
-                </label>
-              ))}
-            </div>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold">{t("fields.categories")}</legend>
+            {(
+              [
+                { group: "main" as const, label: t("fields.categoriesMain") },
+                { group: "special" as const, label: t("fields.categoriesSpecial") },
+              ] as const
+            ).map(({ group, label }) => {
+              const groupCats = categories.filter((c) => c.awardGroup === group);
+              if (!groupCats.length) return null;
+              return (
+                <div key={group} className="space-y-2">
+                  <p className="m-0 text-sm font-semibold text-forest">{label}</p>
+                  {groupCats.map((cat) => (
+                    <label
+                      key={cat.id}
+                      className="flex cursor-pointer items-start gap-3 text-base font-normal"
+                    >
+                      <Checkbox
+                        checked={draft.categoryIds.includes(cat.id)}
+                        onCheckedChange={() => toggleCategory(cat.id)}
+                        className="mt-1"
+                      />
+                      <span>{categoryLabel(cat)}</span>
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
           </fieldset>
-          <div className="field">
-            <label htmlFor="whoBenefits">{t("fields.whoBenefits")}</label>
-            <textarea
+          <div className="space-y-2">
+            <Label htmlFor="whoBenefits">{t("fields.whoBenefits")}</Label>
+            <Textarea
               id="whoBenefits"
-              name="whoBenefits"
-              rows={3}
+              className="min-h-24 text-base"
               value={draft.whoBenefits}
               onChange={(e) => set("whoBenefits", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="yearsActive">{t("fields.yearsActive")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="beneficiariesApprox">{t("fields.beneficiariesApprox")}</Label>
+            <Input
+              id="beneficiariesApprox"
+              className={fieldControlClass}
+              value={draft.beneficiariesApprox}
+              onChange={(e) => set("beneficiariesApprox", e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="yearsActive">{t("fields.yearsActive")}</Label>
+            <Input
               id="yearsActive"
-              name="yearsActive"
+              className={fieldControlClass}
               value={draft.yearsActive}
               onChange={(e) => set("yearsActive", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="jobsOrIncomeCreated">{t("fields.jobsOrIncome")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="jobsOrIncomeCreated">{t("fields.jobsOrIncome")}</Label>
+            <Input
               id="jobsOrIncomeCreated"
-              name="jobsOrIncomeCreated"
+              className={fieldControlClass}
               value={draft.jobsOrIncomeCreated}
               onChange={(e) => set("jobsOrIncomeCreated", e.target.value)}
             />
@@ -544,62 +582,59 @@ export function NominationForm({ countries, categories, locale }: NominationForm
       ) : null}
 
       {draft.step === 3 ? (
-        <div className="mt-6">
-          <div className="field">
-            <label htmlFor="whyHer">{t("fields.whyHer")} *</label>
-            <textarea
+        <div className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="whyHer">{t("fields.whyHer")} *</Label>
+            <Textarea
               id="whyHer"
-              name="whyHer"
+              className="min-h-32 text-base"
               required
-              rows={6}
               value={draft.whyHer}
               onChange={(e) => set("whyHer", e.target.value)}
             />
-            {err("whyHer")}
+            <FieldError message={fieldErrors.whyHer} />
           </div>
-          <div className="field">
-            <label htmlFor="specificAchievement">{t("fields.achievement")}</label>
-            <textarea
+          <div className="space-y-2">
+            <Label htmlFor="specificAchievement">{t("fields.achievement")}</Label>
+            <Textarea
               id="specificAchievement"
-              name="specificAchievement"
-              rows={4}
+              className="min-h-28 text-base"
               value={draft.specificAchievement}
               onChange={(e) => set("specificAchievement", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="mediaLinks">{t("fields.mediaLinks")}</label>
-            <textarea
+          <div className="space-y-2">
+            <Label htmlFor="mediaLinks">{t("fields.mediaLinks")}</Label>
+            <Textarea
               id="mediaLinks"
-              name="mediaLinks"
-              rows={2}
+              className="min-h-20 text-base"
               value={draft.mediaLinks}
               onChange={(e) => set("mediaLinks", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="socialOrWebsite">{t("fields.social")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="socialOrWebsite">{t("fields.social")}</Label>
+            <Input
               id="socialOrWebsite"
-              name="socialOrWebsite"
+              className={fieldControlClass}
               value={draft.socialOrWebsite}
               onChange={(e) => set("socialOrWebsite", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="voucherName">{t("fields.voucherName")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="voucherName">{t("fields.voucherName")}</Label>
+            <Input
               id="voucherName"
-              name="voucherName"
+              className={fieldControlClass}
               value={draft.voucherName}
               onChange={(e) => set("voucherName", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="voucherContact">{t("fields.voucherContact")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="voucherContact">{t("fields.voucherContact")}</Label>
+            <Input
               id="voucherContact"
-              name="voucherContact"
+              className={fieldControlClass}
               value={draft.voucherContact}
               onChange={(e) => set("voucherContact", e.target.value)}
             />
@@ -608,36 +643,39 @@ export function NominationForm({ countries, categories, locale }: NominationForm
       ) : null}
 
       {draft.step === 4 ? (
-        <div className="mt-6">
-          <div className="field">
-            <label htmlFor="nominatorName">{t("fields.nominatorName")} *</label>
-            <input
+        <div className="mt-6 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="nominatorName">{t("fields.nominatorName")} *</Label>
+            <Input
               id="nominatorName"
-              name="nominatorName"
+              className={fieldControlClass}
               autoComplete="name"
               required
               value={draft.nominatorName}
               onChange={(e) => set("nominatorName", e.target.value)}
             />
-            {err("nominatorName")}
+            <FieldError message={fieldErrors.nominatorName} />
           </div>
-          <div className="field">
-            <label htmlFor="nominatorContact">{t("fields.nominatorContact")} *</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="nominatorContact">{t("fields.nominatorContact")} *</Label>
+            <Input
               id="nominatorContact"
-              name="nominatorContact"
+              className={fieldControlClass}
               autoComplete="email"
               required
               value={draft.nominatorContact}
               onChange={(e) => set("nominatorContact", e.target.value)}
             />
-            {err("nominatorContact")}
+            <FieldError message={fieldErrors.nominatorContact} />
           </div>
-          <div className="field">
-            <label htmlFor="relationship">{t("fields.relationship")} *</label>
+          <div className="space-y-2">
+            <Label htmlFor="relationship">{t("fields.relationship")} *</Label>
             <select
               id="relationship"
-              name="relationship"
+              className={cn(
+                "border-input bg-transparent flex w-full rounded-lg border px-2.5 py-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                fieldControlClass,
+              )}
               required
               value={draft.relationship}
               onChange={(e) =>
@@ -651,57 +689,47 @@ export function NominationForm({ countries, categories, locale }: NominationForm
                 </option>
               ))}
             </select>
-            {err("relationship")}
+            <FieldError message={fieldErrors.relationship} />
           </div>
-          <div className="field">
-            <label htmlFor="howHeard">{t("fields.howHeard")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="howHeard">{t("fields.howHeard")}</Label>
+            <Input
               id="howHeard"
-              name="howHeard"
+              className={fieldControlClass}
               value={draft.howHeard}
               onChange={(e) => set("howHeard", e.target.value)}
             />
           </div>
-          <div className="field">
-            <label htmlFor="ambassadorCode">{t("fields.ambassadorCode")}</label>
-            <input
+          <div className="space-y-2">
+            <Label htmlFor="ambassadorCode">{t("fields.ambassadorCode")}</Label>
+            <Input
               id="ambassadorCode"
-              name="ambassadorCode"
+              className={fieldControlClass}
               value={draft.ambassadorCode}
               onChange={(e) => set("ambassadorCode", e.target.value)}
             />
           </div>
-          <div className="field flex flex-row gap-2 items-start">
-            <input
-              id="confirmTrue"
-              name="confirmTrue"
-              type="checkbox"
-              className="mt-1.5 min-h-0 h-5 w-5"
+          <label className="flex items-start gap-3">
+            <Checkbox
               checked={draft.confirmTrue}
-              onChange={(e) => set("confirmTrue", e.target.checked)}
+              onCheckedChange={(v) => set("confirmTrue", v === true)}
+              className="mt-1"
             />
-            <label htmlFor="confirmTrue" className="font-normal">
-              {t("fields.confirmTrue")} *
-            </label>
-          </div>
-          {err("confirmTrue")}
-          <div className="field flex flex-row gap-2 items-start">
-            <input
-              id="agreePrivacy"
-              name="agreePrivacy"
-              type="checkbox"
-              className="mt-1.5 min-h-0 h-5 w-5"
+            <span className="text-base font-normal">{t("fields.confirmTrue")} *</span>
+          </label>
+          <FieldError message={fieldErrors.confirmTrue} />
+          <label className="flex items-start gap-3">
+            <Checkbox
               checked={draft.agreePrivacy}
-              onChange={(e) => set("agreePrivacy", e.target.checked)}
+              onCheckedChange={(v) => set("agreePrivacy", v === true)}
+              className="mt-1"
             />
-            <label htmlFor="agreePrivacy" className="font-normal">
-              {t("fields.agreePrivacy")} *
-            </label>
-          </div>
-          {err("agreePrivacy")}
+            <span className="text-base font-normal">{t("fields.agreePrivacy")} *</span>
+          </label>
+          <FieldError message={fieldErrors.agreePrivacy} />
 
           <TurnstileWidget onToken={setTurnstileToken} />
-          {err("turnstile")}
+          <FieldError message={fieldErrors.turnstile} />
 
           <p className="sr-only" aria-hidden="true">
             <label htmlFor="website">Website</label>
@@ -718,31 +746,31 @@ export function NominationForm({ countries, categories, locale }: NominationForm
       ) : null}
 
       {submitError ? (
-        <p className="mt-4 text-terracotta" role="alert">
+        <p className="mt-4 text-destructive" role="alert">
           {submitError}
         </p>
       ) : null}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
         {draft.step > 1 ? (
-          <button type="button" className="btn btn-secondary w-full sm:w-auto" onClick={goBack}>
+          <Button type="button" variant="outline" className="min-h-12 w-full sm:w-auto" onClick={goBack}>
             {t("back")}
-          </button>
+          </Button>
         ) : (
           <span />
         )}
         {draft.step < TOTAL_STEPS ? (
-          <button type="button" className="btn btn-primary w-full sm:ml-auto sm:w-auto" onClick={goNext}>
+          <Button type="button" className="min-h-12 w-full sm:ml-auto sm:w-auto" onClick={goNext}>
             {t("next")}
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary w-full sm:ml-auto sm:w-auto"
+            className="min-h-12 w-full sm:ml-auto sm:w-auto"
             disabled={submitting}
           >
             {submitting ? "…" : t("submit")}
-          </button>
+          </Button>
         )}
       </div>
     </form>

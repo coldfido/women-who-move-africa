@@ -8,7 +8,12 @@ import {
 } from "../src/lib/settings";
 import { AppPhase, ShowVoteCounts, type Settings } from "@prisma/client";
 import { nominationPayloadSchema } from "../src/lib/nomination-schema";
-import { AFRICAN_COUNTRY_CODES, CATEGORY_SLUGS } from "../prisma/seed-data";
+import {
+  AFRICAN_COUNTRY_CODES,
+  CATEGORY_SLUGS,
+  MAIN_CATEGORY_COUNT,
+  SPECIAL_CATEGORY_COUNT,
+} from "../prisma/seed-data";
 
 function baseSettings(over: Partial<Settings> = {}): Settings {
   return {
@@ -67,12 +72,17 @@ describe("schema constraints (static)", () => {
     }
   });
 
-  it("seed data has 13 categories and 54 African countries", () => {
-    expect(CATEGORY_SLUGS).toHaveLength(13);
+  it("seed data has 7 main + 5 special awards and 54 African countries", () => {
+    expect(CATEGORY_SLUGS).toHaveLength(MAIN_CATEGORY_COUNT + SPECIAL_CATEGORY_COUNT);
+    expect(CATEGORY_SLUGS).toHaveLength(12);
+    expect(CATEGORY_SLUGS[0]).toBe("entrepreneurship-economic-empowerment");
     expect(CATEGORY_SLUGS).toContain("peoples-choice");
+    expect(CATEGORY_SLUGS[CATEGORY_SLUGS.length - 1]).toBe("african-grassroots-woman");
     expect(AFRICAN_COUNTRY_CODES).toHaveLength(54);
     expect(new Set(AFRICAN_COUNTRY_CODES).size).toBe(54);
   });
+
+
 });
 
 describe("phase gates", () => {

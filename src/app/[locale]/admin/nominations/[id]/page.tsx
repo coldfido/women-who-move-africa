@@ -63,7 +63,7 @@ export default async function AdminNominationDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <AdminBar email={session.email} />
+      <AdminBar email={session.email} role={session.role} />
       <AdminNominationDetail nomination={payload} />
     </div>
   );

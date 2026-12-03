@@ -44,6 +44,11 @@ enum NominatorRelationship {
   self
 }
 
+enum AwardGroup {
+  main
+  special
+}
+
 model Settings {
   id                     Int            @id @default(1)
   phase                  AppPhase       @default(coming_soon)
@@ -60,18 +65,20 @@ model Settings {
 }
 
 model Category {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  nameEn      String   @map("name_en")
-  nameFr      String?  @map("name_fr")
-  description String?
-  sortOrder   Int      @default(0) @map("sort_order")
-  isPeoplesChoice Boolean @default(false) @map("is_peoples_choice")
-  createdAt   DateTime @default(now()) @map("created_at")
+  id              String     @id @default(cuid())
+  slug            String     @unique
+  nameEn          String     @map("name_en")
+  nameFr          String?    @map("name_fr")
+  description     String?
+  sortOrder       Int        @default(0) @map("sort_order")
+  awardGroup      AwardGroup @default(main) @map("award_group")
+  isPeoplesChoice Boolean    @default(false) @map("is_peoples_choice")
+  createdAt       DateTime   @default(now()) @map("created_at")
 
   nominations NominationCategory[]
   nominees    NomineeCategory[]
 
+  @@index([awardGroup, sortOrder])
   @@map("categories")
 }
 

@@ -2,6 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { TurnstileWidget } from "@/components/turnstile/TurnstileWidget";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Labels = {
   title: string;
@@ -43,9 +47,11 @@ export function VotePanel({ nomineeId, nomineeName, votingOpen, labels }: Props)
 
   if (!votingOpen) {
     return (
-      <aside className="rounded border border-sand bg-white/80 p-5">
-        <p className="m-0 text-earth/80">{labels.closed}</p>
-      </aside>
+      <Card className="border-sand">
+        <CardContent className="pt-6">
+          <p className="m-0 text-muted-foreground">{labels.closed}</p>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -119,71 +125,84 @@ export function VotePanel({ nomineeId, nomineeName, votingOpen, labels }: Props)
 
   if (step === "success") {
     return (
-      <aside className="rounded border-2 border-hibiscus bg-white p-5">
-        <p className="m-0 font-display text-xl text-hibiscus">
-          {labels.success.replace("{name}", nomineeName)}
-        </p>
-        <p className="mt-2 mb-0 text-earth/85">{labels.successBody}</p>
-      </aside>
+      <Card className="border-2 border-hibiscus">
+        <CardHeader>
+          <CardTitle className="font-display text-xl text-hibiscus">
+            {labels.success.replace("{name}", nomineeName)}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="m-0 text-earth/85">{labels.successBody}</p>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <aside className="rounded border-2 border-hibiscus/40 bg-white p-5">
-      <p className="m-0 mb-1 text-xs font-bold uppercase tracking-wide text-hibiscus">
-        {labels.hibiscusNote}
-      </p>
-      <h2 className="mt-0 mb-4 text-2xl">{labels.title}</h2>
-
-      {error ? (
-        <p className="mb-3 text-terracotta" role="alert">
-          {error}
+    <Card className="border-2 border-hibiscus/40">
+      <CardHeader className="pb-2">
+        <p className="m-0 text-xs font-bold uppercase tracking-wide text-hibiscus">
+          {labels.hibiscusNote}
         </p>
-      ) : null}
+        <CardTitle className="font-display text-2xl">{labels.title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {error ? (
+          <p className="mb-3 text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-      {step === "email" ? (
-        <form onSubmit={requestCode} className="flex flex-col gap-3">
-          <div className="field mb-0">
-            <label htmlFor="vote-email">{labels.email}</label>
-            <input
-              id="vote-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <TurnstileWidget onToken={onTurnstile} />
-          <button
-            type="submit"
-            className="btn btn-hibiscus"
-            disabled={busy || (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
-          >
-            {labels.sendCode}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={confirmVote} className="flex flex-col gap-3">
-          <p className="m-0 text-sm text-earth/80">{email}</p>
-          <div className="field mb-0">
-            <label htmlFor="vote-code">{labels.code}</label>
-            <input
-              id="vote-code"
-              type="text"
-              inputMode="numeric"
-              pattern="\d{6}"
-              maxLength={6}
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            />
-          </div>
-          <button type="submit" className="btn btn-hibiscus" disabled={busy}>
-            {labels.confirm}
-          </button>
-        </form>
-      )}
-    </aside>
+        {step === "email" ? (
+          <form onSubmit={requestCode} className="flex flex-col gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="vote-email">{labels.email}</Label>
+              <Input
+                id="vote-email"
+                type="email"
+                className="min-h-12 text-base"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <TurnstileWidget onToken={onTurnstile} />
+            <Button
+              type="submit"
+              className="min-h-12 bg-hibiscus text-white hover:bg-hibiscus/90"
+              disabled={busy || (!!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && !turnstileToken)}
+            >
+              {labels.sendCode}
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={confirmVote} className="flex flex-col gap-4">
+            <p className="m-0 text-sm text-muted-foreground">{email}</p>
+            <div className="space-y-2">
+              <Label htmlFor="vote-code">{labels.code}</Label>
+              <Input
+                id="vote-code"
+                type="text"
+                className="min-h-12 text-base tracking-widest"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
+            </div>
+            <Button
+              type="submit"
+              className="min-h-12 bg-hibiscus text-white hover:bg-hibiscus/90"
+              disabled={busy}
+            >
+              {labels.confirm}
+            </Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 export function ConsentAgreeForm({ token }: { token: string }) {
   const t = useTranslations("consent");
@@ -27,15 +29,26 @@ export function ConsentAgreeForm({ token }: { token: string }) {
   }
 
   if (done) {
-    return <p className="text-lg">{t("done")}</p>;
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-lg">{t("done")}</p>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
-    <div>
-      {error ? <p className="text-[var(--terracotta)]">{t("invalid")}</p> : null}
-      <button type="button" className="btn btn-primary" disabled={loading} onClick={() => void agree()}>
+    <div className="space-y-3">
+      {error ? <p className="text-destructive">{t("invalid")}</p> : null}
+      <Button
+        type="button"
+        className="min-h-12"
+        disabled={loading}
+        onClick={() => void agree()}
+      >
         {t("agree")}
-      </button>
+      </Button>
     </div>
   );
 }

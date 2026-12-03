@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { Toaster } from "@/components/ui/sonner";
 import "../globals.css";
 
 const fraunces = Fraunces({
@@ -58,6 +59,7 @@ export default async function LocaleLayout({
           <SiteHeader />
           <main className="site-main">{children}</main>
           <SiteFooter />
+          <Toaster />
         </NextIntlClientProvider>
       </body>
     </html>

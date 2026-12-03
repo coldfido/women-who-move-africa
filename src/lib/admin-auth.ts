@@ -78,6 +78,13 @@ export async function requireAdminUser(): Promise<AdminSession> {
   return requireAdmin();
 }
 
+/** Site-wide admin (not country coordinator). */
+export async function requireSiteAdmin(): Promise<AdminSession> {
+  const session = await requireAdmin();
+  if (session.role !== "admin") throw new Error("FORBIDDEN");
+  return session;
+}
+
 export function canVoidVotes(session: AdminSession): boolean {
   return session.role === "admin";
 }

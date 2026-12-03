@@ -40,19 +40,23 @@ export default async function NominatePage({ params }: PageProps) {
       select: { id: true, name: true },
     }),
     prisma.category.findMany({
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ awardGroup: "asc" }, { sortOrder: "asc" }],
       select: {
         id: true,
         slug: true,
         nameEn: true,
         nameFr: true,
+        awardGroup: true,
         isPeoplesChoice: true,
       },
     }),
   ]);
 
   type CategoryRow = (typeof categories)[number];
-  const nominationCategories = categories.filter((c: CategoryRow) => !c.isPeoplesChoice);
+  // People's Choice is public voting only — not a nomination checkbox.
+  const nominationCategories = categories
+    .filter((c: CategoryRow) => !c.isPeoplesChoice)
+    .map(({ isPeoplesChoice: _pc, ...rest }: CategoryRow) => rest);
 
   return (
     <div className="bg-cream min-h-full">
@@ -61,9 +65,7 @@ export default async function NominatePage({ params }: PageProps) {
       </div>
       <NominationForm
         countries={countries}
-        categories={nominationCategories.map(
-          ({ isPeoplesChoice: _pc, ...rest }: CategoryRow) => rest,
-        )}
+        categories={nominationCategories}
         locale={locale}
       />
     </div>

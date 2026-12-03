@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AdminMagicLinkForm() {
   const t = useTranslations("admin");
@@ -25,28 +29,32 @@ export function AdminMagicLinkForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md rounded-lg border border-[var(--sand)] bg-white p-6 shadow-sm">
-      <h1 className="mt-0 text-3xl text-[var(--forest)]">{t("title")}</h1>
-      {sent ? (
-        <p className="text-lg">{t("signInSent")}</p>
-      ) : (
-        <form onSubmit={(e) => void submit(e)}>
-          <div className="field">
-            <label htmlFor="admin-email">{t("emailLabel")}</label>
-            <input
-              id="admin-email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="btn btn-primary w-full" disabled={loading}>
-            {t("signIn")}
-          </button>
-        </form>
-      )}
-    </div>
+    <Card className="mx-auto max-w-md">
+      <CardHeader>
+        <CardTitle className="text-3xl text-[var(--forest)]">{t("title")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {sent ? (
+          <p className="text-lg">{t("signInSent")}</p>
+        ) : (
+          <form onSubmit={(e) => void submit(e)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">{t("emailLabel")}</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full" disabled={loading}>
+              {t("signIn")}
+            </Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
   );
 }

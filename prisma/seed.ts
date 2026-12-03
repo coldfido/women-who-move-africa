@@ -1,64 +1,77 @@
-import { PrismaClient, AppPhase, ShowVoteCounts } from "@prisma/client";
+import { PrismaClient, AppPhase, AwardGroup, ShowVoteCounts } from "@prisma/client";
 import { AFRICAN_COUNTRY_CODES, CATEGORY_SLUGS } from "./seed-data";
 
 const prisma = new PrismaClient();
 
 const CATEGORY_META: Record<
   (typeof CATEGORY_SLUGS)[number],
-  { nameEn: string; nameFr: string; isPeoplesChoice?: boolean }
+  {
+    nameEn: string;
+    nameFr: string;
+    awardGroup: AwardGroup;
+    isPeoplesChoice?: boolean;
+  }
 > = {
-  "agriculture-food": {
-    nameEn: "Agriculture & Food Systems",
-    nameFr: "Agriculture et systèmes alimentaires",
+  "entrepreneurship-economic-empowerment": {
+    nameEn: "Women in Entrepreneurship & Economic Empowerment",
+    nameFr: "Femmes dans l'entrepreneuriat et l'autonomisation économique",
+    awardGroup: AwardGroup.main,
   },
-  "education-mentorship": {
-    nameEn: "Education & Mentorship",
-    nameFr: "Éducation et mentorat",
+  "community-development-social-impact": {
+    nameEn: "Women in Community Development & Social Impact",
+    nameFr: "Femmes dans le développement communautaire et l'impact social",
+    awardGroup: AwardGroup.main,
   },
-  "health-wellness": {
-    nameEn: "Health & Wellness",
-    nameFr: "Santé et bien-être",
+  "education-mentorship-youth": {
+    nameEn: "Women in Education, Mentorship & Youth Development",
+    nameFr: "Femmes dans l'éducation, le mentorat et le développement des jeunes",
+    awardGroup: AwardGroup.main,
   },
-  "climate-environment": {
-    nameEn: "Climate & Environment",
-    nameFr: "Climat et environnement",
+  "health-wellness-humanitarian": {
+    nameEn: "Women in Health, Wellness & Humanitarian Services",
+    nameFr: "Femmes dans la santé, le bien-être et l'action humanitaire",
+    awardGroup: AwardGroup.main,
   },
-  entrepreneurship: {
-    nameEn: "Entrepreneurship & Enterprise",
-    nameFr: "Entrepreneuriat et entreprise",
+  "agriculture-environment-rural": {
+    nameEn: "Women in Agriculture, Environment & Rural Development",
+    nameFr: "Femmes dans l'agriculture, l'environnement et le développement rural",
+    awardGroup: AwardGroup.main,
   },
-  "tech-innovation": {
-    nameEn: "Technology & Innovation",
-    nameFr: "Technologie et innovation",
+  "leadership-advocacy-social-justice": {
+    nameEn: "Women in Leadership, Advocacy & Social Justice",
+    nameFr: "Femmes dans le leadership, le plaidoyer et la justice sociale",
+    awardGroup: AwardGroup.main,
   },
-  "arts-culture": {
-    nameEn: "Arts & Culture",
-    nameFr: "Arts et culture",
+  "innovation-arts-culture-technology": {
+    nameEn: "Women in Innovation, Arts, Culture & Technology",
+    nameFr: "Femmes dans l'innovation, les arts, la culture et la technologie",
+    awardGroup: AwardGroup.main,
   },
-  "community-leadership": {
-    nameEn: "Community Leadership",
-    nameFr: "Leadership communautaire",
+  "unsung-heroine": {
+    nameEn: "Unsung Heroine of the Year",
+    nameFr: "Héroïne méconnue de l'année",
+    awardGroup: AwardGroup.special,
   },
-  "peace-justice": {
-    nameEn: "Peace & Justice",
-    nameFr: "Paix et justice",
-  },
-  "media-storytelling": {
-    nameEn: "Media & Storytelling",
-    nameFr: "Médias et narration",
-  },
-  sports: {
-    nameEn: "Sports & Movement",
-    nameFr: "Sport et mouvement",
-  },
-  "youth-empowerment": {
-    nameEn: "Youth Empowerment",
-    nameFr: "Autonomisation des jeunes",
+  "young-woman-of-impact": {
+    nameEn: "Young Woman of Impact",
+    nameFr: "Jeune femme d'impact",
+    awardGroup: AwardGroup.special,
   },
   "peoples-choice": {
-    nameEn: "People's Choice",
-    nameFr: "Choix du public",
+    nameEn: "People's Choice Woman of the Year",
+    nameFr: "Femme de l'année — choix du public",
+    awardGroup: AwardGroup.special,
     isPeoplesChoice: true,
+  },
+  "lifetime-achievement": {
+    nameEn: "Lifetime Achievement Award",
+    nameFr: "Prix pour l'ensemble de la carrière",
+    awardGroup: AwardGroup.special,
+  },
+  "african-grassroots-woman": {
+    nameEn: "African Grassroots Woman of the Year",
+    nameFr: "Femme de terrain africaine de l'année",
+    awardGroup: AwardGroup.special,
   },
 };
 
@@ -153,16 +166,23 @@ async function main() {
         nameEn: cat.nameEn,
         nameFr: cat.nameFr,
         sortOrder: cat.sortOrder,
-        isPeoplesChoice: "isPeoplesChoice" in cat ? Boolean(cat.isPeoplesChoice) : false,
+        awardGroup: cat.awardGroup,
+        isPeoplesChoice: Boolean(cat.isPeoplesChoice),
       },
       update: {
         nameEn: cat.nameEn,
         nameFr: cat.nameFr,
         sortOrder: cat.sortOrder,
-        isPeoplesChoice: "isPeoplesChoice" in cat ? Boolean(cat.isPeoplesChoice) : false,
+        awardGroup: cat.awardGroup,
+        isPeoplesChoice: Boolean(cat.isPeoplesChoice),
       },
     });
   }
+
+  // Drop placeholder categories from earlier seeds (join rows cascade).
+  await prisma.category.deleteMany({
+    where: { slug: { notIn: [...CATEGORY_SLUGS] } },
+  });
 
   for (const country of AFRICAN_COUNTRIES) {
     await prisma.country.upsert({
